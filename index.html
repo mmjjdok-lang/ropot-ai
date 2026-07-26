@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeDev AI - مساعد البرمجة</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --accent-color: #38bdf8;
+            --text-color: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+            --user-msg: #2563eb;
+            --bot-msg: #1e293b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Top Header */
+        header {
+            background-color: var(--panel-bg);
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .header-controls-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn {
+            background-color: #334155;
+            color: var(--text-color);
+            border: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: 0.2s;
+        }
+
+        .btn:hover {
+            background-color: #475569;
+        }
+
+        .btn-primary {
+            background-color: var(--accent-color);
+            color: #0f172a;
+            font-weight: bold;
+        }
+
+        .btn-primary:hover {
+            background-color: #7dd3fc;
+        }
+
+        .logo {
+            font-weight: bold;
+            font-size: 18px;
+            color: var(--accent-color);
+        }
+
+        /* Layout */
+        .main-container {
+            display: flex;
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Sidebar Chats Drawer */
+        .sidebar {
+            width: 260px;
+            background-color: var(--panel-bg);
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            position: absolute;
+            right: -260px;
+            top: 0;
+            bottom: 0;
+            transition: right 0.3s ease;
+            z-index: 10;
+        }
+
+        .sidebar.open {
+            right: 0;
+        }
+
+        .sidebar-header {
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: bold;
+        }
+
+        .chat-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .chat-item {
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .chat-item:hover, .chat-item.active {
+            background-color: #334155;
+            color: var(--text-color);
+        }
+
+        /* Chat Area */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 10px;
+            line-height: 1.5;
+            font-size: 15px;
+        }
+
+        .message.user {
+            align-self: flex-start;
+            background-color: var(--user-msg);
+            color: white;
+            border-bottom-right-radius: 2px;
+        }
+
+        .message.bot {
+            align-self: flex-end;
+            background-color: var(--bot-msg);
+            border: 1px solid var(--border-color);
+            border-bottom-left-radius: 2px;
+        }
+
+        pre {
+            background: #090d16;
+            padding: 12px;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin-top: 8px;
+            direction: ltr;
+            text-align: left;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        /* Input Bar */
+        .input-container {
+            padding: 15px 20px;
+            background-color: var(--panel-bg);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            padding: 12px;
+            border-radius: 6px;
+            outline: none;
+            font-size: 15px;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent-color);
+        }
+
+        /* Auth Modal */
+        .auth-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(15, 23, 42, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .auth-card {
+            background-color: var(--panel-bg);
+            padding: 30px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 380px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        .auth-card h2 {
+            margin-bottom: 20px;
+            color: var(--accent-color);
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .form-group input {
+            width: 100%;
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <!-- Auth Modal -->
+    <div id="authModal" class="auth-overlay">
+        <div class="auth-card">
+            <h2>تسجيل الدخول</h2>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>البريد الإلكتروني / اسم المستخدم</label>
+                    <input type="text" id="usernameInput" required placeholder="أدخل اسمك أو بريدك">
+                </div>
+                <div class="form-group">
+                    <label>كلمة المرور</label>
+                    <input type="password" required placeholder="••••••••">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px; justify-content: center;">دخول</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header>
+        <div class="header-controls-right">
+            <button class="btn btn-primary" id="newChatBtn">
+                <span>+</span> محادثة جديدة
+            </button>
+            <button class="btn" id="toggleSidebarBtn">
+                ☰ قائمة المحادثات
+            </button>
+        </div>
+        <div class="logo">CodeDev AI ⚡</div>
+        <div>
+            <span id="userInfo" style="font-size: 14px; color: var(--text-muted);">غير مسجل</span>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Sidebar Drawer -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">سجل المحادثات</div>
+            <div class="chat-list" id="chatList">
+                <div class="chat-item active">محادثة البرمجة الرئيسية</div>
+            </div>
+        </aside>
+
+        <!-- Chat Main Area -->
+        <main class="chat-area">
+            <div class="messages" id="messagesContainer">
+                <div class="message bot">
+                    أهلاً بك! أنا **CodeDev AI**، مساعدك المتخصص في البرمجة والأكواد المعقدة والطويلة، لغة **Lua** (بما في ذلك سكريبتات Roblox)، تقنيات قوقل، وتطوير الويب. كيف يمكنني مساعدتك اليوم؟
+                </div>
+            </div>
+
+            <div class="input-container">
+                <input type="text" id="userInput" placeholder="اكتب سؤالك البرمجي أو أرسل كودك هنا..." onkeydown="if(event.key==='Enter') sendMessage()">
+                <button class="btn btn-primary" onclick="sendMessage()">إرسال</button>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // DOM Elements
+        const authModal = document.getElementById('authModal');
+        const loginForm = document.getElementById('loginForm');
+        const usernameInput = document.getElementById('usernameInput');
+        const userInfo = document.getElementById('userInfo');
+        const sidebar = document.getElementById('sidebar');
+        const toggleSidebarBtn = document.getElementById('toggleSidebarBtn');
+        const newChatBtn = document.getElementById('newChatBtn');
+        const messagesContainer = document.getElementById('messagesContainer');
+        const userInput = document.getElementById('userInput');
+        const chatList = document.getElementById('chatList');
+
+        let chatCount = 1;
+
+        // Login System Simulation
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const user = usernameInput.value.trim();
+            if(user) {
+                userInfo.textContent = user;
+                authModal.classList.add('hidden');
+            }
+        });
+
+        // Sidebar Toggle
+        toggleSidebarBtn.addEventListener('click', () => {
+            sidebar.classList.toggle('open');
+        });
+
+        // New Chat Button
+        newChatBtn.addEventListener('click', () => {
+            chatCount++;
+            messagesContainer.innerHTML = `
+                <div class="message bot">
+                    محادثة جديدة رقم #${chatCount} جاهزة! أرسل لي أي كود معقد أو سكريبت تريد كتابته أو فحص أخطائه.
+                </div>
+            `;
+            
+            const newChatItem = document.createElement('div');
+            newChatItem.className = 'chat-item active';
+            newChatItem.textContent = `محادثة برمجة #${chatCount}`;
+            
+            document.querySelectorAll('.chat-item').forEach(el => el.classList.remove('active'));
+            chatList.prepend(newChatItem);
+            
+            sidebar.classList.remove('open');
+        });
+
+        // Send Message Simulation
+        function sendMessage() {
+            const text = userInput.value.trim();
+            if(!text) return;
+
+            // Display User Message
+            const userMsgDiv = document.createElement('div');
+            userMsgDiv.className = 'message user';
+            userMsgDiv.textContent = text;
+            messagesContainer.appendChild(userMsgDiv);
+
+            userInput.value = '';
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+            // Simulated AI Developer Response
+            setTimeout(() => {
+                const botMsgDiv = document.createElement('div');
+                botMsgDiv.className = 'message bot';
+                
+                // Demo logic to render code snippet if user asks about code/lua
+                if(text.toLowerCase().includes('lua') || text.toLowerCase().includes('كود')) {
+                    botMsgDiv.innerHTML = `
+                        إليك نموذج سريع لكود Lua معقد لإدارة البيانات:
+                        <pre><code>-- Lua Script Example
+local Players = game:GetService("Players")
+
+local function onPlayerAdded(player)
+    print("Welcome dev: " .. player.Name)
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)</code></pre>
+                    `;
+                } else {
+                    botMsgDiv.textContent = "تم استلام طلبك البرمجي. يمكنني مساعدتك في تحليل وتطوير الأكواد الكبيرة بلغة Lua، JavaScript، أو تقنيات Google للويب.";
+                }
+
+                messagesContainer.appendChild(botMsgDiv);
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }, 800);
+        }
+    </script>
+</body>
+</html>
